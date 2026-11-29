@@ -58,6 +58,11 @@ public class GPSLogger extends Service implements LocationListener {
 	private boolean isGpsEnabled = false;
 
 	/**
+	 * Precision of the accuracy in meters is satisfied ?
+	 */
+	private boolean isStartAccuracySatisfied = false;
+
+	/**
 	 * Use barometer yes/no ?
 	 */
 	private boolean use_barometer = false;
@@ -99,7 +104,9 @@ public class GPSLogger extends Service implements LocationListener {
 	private long gpsLoggingInterval;
 	private long gpsLoggingMinDistance;
 	private boolean gpsLoggingDistGtAccuracy;
-	
+	// Minimum accuracy in meters for start logging. Defined in the preferences
+	private long gpsAccuracyToStart;
+
 	/**
 	 * sensors for magnetic orientation
 	 */
@@ -253,10 +260,15 @@ public class GPSLogger extends Service implements LocationListener {
 				OSMTracker.Preferences.KEY_GPS_LOGGING_INTERVAL, OSMTracker.Preferences.VAL_GPS_LOGGING_INTERVAL)) * 1000;
 		gpsLoggingMinDistance = Long.parseLong(PreferenceManager.getDefaultSharedPreferences(this.getApplicationContext()).getString(
 				OSMTracker.Preferences.KEY_GPS_LOGGING_MIN_DISTANCE, OSMTracker.Preferences.VAL_GPS_LOGGING_MIN_DISTANCE));
+		gpsAccuracyToStart = Long.parseLong(PreferenceManager.getDefaultSharedPreferences(this.getApplicationContext()).getString(
+				OSMTracker.Preferences.KEY_GPS_START_ACCURACY, OSMTracker.Preferences.VAL_GPS_START_ACCURACY));
 		use_barometer = PreferenceManager.getDefaultSharedPreferences(this.getApplicationContext()).getBoolean(
 				OSMTracker.Preferences.KEY_USE_BAROMETER, OSMTracker.Preferences.VAL_USE_BAROMETER);
 		gpsLoggingDistGtAccuracy = PreferenceManager.getDefaultSharedPreferences(this.getApplicationContext()).getBoolean(
 				OSMTracker.Preferences.KEY_GPS_LOGGING_DIST_GT_ACCURACY, OSMTracker.Preferences.VAL_GPS_LOGGING_DIST_GT_ACCURACY);
+
+		// If the preference is 0, the filter is disabled: start with the latch open
+		isStartAccuracySatisfied = (gpsAccuracyToStart == 0);
 
 		// Register our broadcast receiver
 		IntentFilter filter = new IntentFilter();
@@ -345,10 +357,23 @@ public class GPSLogger extends Service implements LocationListener {
 	}
 
 	@Override
-	public void onLocationChanged(Location location) {		
+	public void onLocationChanged(Location location) {
 		// We're receiving location, so GPS is enabled
 		isGpsEnabled = true;
-		
+
+		// Wait for minimum accuracy before starting
+		if(!isStartAccuracySatisfied){
+			// Prevents a never satisfied condition when accuracy is not available in the device
+			if (!location.hasAccuracy() || location.getAccuracy() <= gpsAccuracyToStart) {
+				// Precision achieved we unlocked the door and began recording this one and the following ones.
+				isStartAccuracySatisfied = true;
+			}
+			else {
+				Log.d(TAG, "Location discarded because min accuracy not satisfied");
+				return;
+			}
+		}
+
 		// first of all we check if the time from the last used fix to the current fix is greater than the logging interval
 		if((lastGPSTimestamp + gpsLoggingInterval) < System.currentTimeMillis()){
 			// Check whether distance is greater than accuracy
@@ -444,6 +469,14 @@ public class GPSLogger extends Service implements LocationListener {
 	 */
 	public boolean isTracking() {
 		return isTracking;
+	}
+
+	/**
+	 * Getter for isStartAccuracySatisfied
+	 * @return true if the minimum start accuracy has been reached, otherwise false.
+	 */
+	public boolean isStartAccuracySatisfied() {
+		return isStartAccuracySatisfied;
 	}
 
 }

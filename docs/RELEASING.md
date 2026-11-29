@@ -19,8 +19,6 @@ In the PR description, write the changelog for this release. Gather it from the 
 
 During release preparation, it is common to include some pull requests that were almost ready. These are accepted as long as they do not represent critical changes that would require additional review or testing.
 
-Once the release branch is frozen (that is, no more code changes are accepted and the branch becomes the release candidate), update the ["What's new" slide in the app intro](https://github.com/labexp/osmtracker-android/blob/master/app/src/main/java/net/osmtracker/activity/Intro.kt) with a summary of the changelog. 
-
 Keep the changelog short: a few bullet points describing user-facing changes. The full detail is in the code and the commit history. Note that the changelog will keep receiving translations after the branch is frozen.
 
 Increase `versionCode` in [app/build.gradle](app/build.gradle) to a value higher than the last release published on Google Play ([`versionName` is generated automatically](https://github.com/labexp/osmtracker-android/commit/cc8b65211ca9691e7da701be75288907aca11209) from the current date in format `yyyy.MM.dd`).
@@ -43,7 +41,7 @@ The signing keystore and credentials are **not** stored in the repository. The m
 - Promote the release to **Production**. Wait at least one week after publishing the testing version.
 
 
-## 4. Tag the release in Git
+## 4. Tag the release in Git and publish the APK
 
 - Open the [releases page](https://github.com/labexp/osmtracker-android/releases) on GitHub.
 - Click **Draft a new release**.
@@ -51,6 +49,7 @@ The signing keystore and credentials are **not** stored in the repository. The m
 - Set the target branch to `master`.
 - Set the release title to `Release <version>` (e.g. `Release 2026.02`).
 - Write the release notes (same content as the PR changelog).
+- Attach the signed APK as a release asset. The APK is generated in step 2.
 - Publish the release.
 
 

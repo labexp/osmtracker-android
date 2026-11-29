@@ -50,6 +50,12 @@
             app:key="gps.checkstartup"
             app:summary="@string/prefs_check_gps_startup_summary"
             app:title="@string/prefs_check_gps_startup" />
+        <EditTextPreference
+            android:inputType="number"
+            app:defaultValue="0"
+            app:key="gps.start.accuracy"
+            app:summary="@string/prefs_gps_min_accuracy_summary"
+            app:title="@string/prefs_gps_min_accuracy" />
         <CheckBoxPreference
             app:defaultValue="false"
             app:key="gps.ignoreclock"
