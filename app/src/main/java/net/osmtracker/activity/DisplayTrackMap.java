@@ -437,6 +437,7 @@ public class DisplayTrackMap extends Activity {
 		osmView.getOverlays().add(wayPointsOverlay);
 
 		scaleBarOverlay = new ScaleBarOverlay(osmView);
+		scaleBarOverlay.setEnableAdjustLength(true);
 		osmView.getOverlays().add(scaleBarOverlay);
 	}
 
