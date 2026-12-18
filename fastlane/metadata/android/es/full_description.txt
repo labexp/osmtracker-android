@@ -1,4 +1,4 @@
-<b>OSMTracker para Android™</b> te permite registrar tu recorrido y marcar puntos de interés importantes. Los puntos de
+<b>OSMTracker</b> te permite registrar tu recorrido y marcar puntos de interés importantes. Los puntos de
 interés pueden marcarse usando un botón con una etiqueta, una grabación de voz rápida, una nota de texto o tomando una
 foto. Las diferentes páginas de botones y diseños pueden personalizarse para adaptarse a tus actividades en
 OpenStreetMap. Puedes ver tu recorrido actual sobre un mapa de fondo de OpenStreetMap.
