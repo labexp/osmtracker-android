@@ -24,7 +24,7 @@
     <application
         android:description="@string/app_description"
         android:icon="@drawable/ic_launcher"
-        android:label="@string/app_name"
+        android:label="@string/app_short_name"
         android:theme="@style/HighContrast"
         android:requestLegacyExternalStorage="true"
         android:usesCleartextTraffic="true" >

@@ -272,13 +272,13 @@
   <string name="upload_to_github_pr_description">Descripción del Pull Request</string>
   <!--END Upload to GitHub functionality-->
   <!--App Introduction-->
-  <string name="app_intro">Introducción a OSMTracker para Android ™</string>
+  <string name="app_intro">Introducción a OSMTracker</string>
   <!--Intro - slide1-->
-  <string name="app_intro_slide1_title">Bienvenido a OSMTracker para Android ™ 👋</string>
+  <string name="app_intro_slide1_title">Bienvenido a OSMTracker 👋</string>
   <string name="app_intro_slide1_description">¡Esta aplicación es un software libre que respeta tu libertad!</string>
   <!--Intro - slide2-->
   <string name="app_intro_slide2_title">Feliz trazado 🗺 😎</string>
-  <string name="app_intro_slide2_description">OSMTracker para Android usará su ubicación GPS para registrar puntos de traza y puntos, incluso cuando la aplicación se está ejecutando en segundo plano.
+  <string name="app_intro_slide2_description">OSMTracker usará su ubicación GPS para registrar puntos de traza y puntos, incluso cuando la aplicación se está ejecutando en segundo plano.
 Tus datos no se utilizan para respaldar anuncios.</string>
   <string name="no_app_to_handle_file_type">No se encontró alguna aplicación para abrir este archivo.</string>
 </resources>
