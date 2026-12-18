@@ -1,9 +1,9 @@
-# OSMTracker for Android™
+# OSMTracker
 
 ![Build](https://github.com/labexp/osmtracker-android/actions/workflows/android.yml/badge.svg?branch=develop)
 [![Coverage Status](https://coveralls.io/repos/github/labexp/osmtracker-android/badge.svg?branch=develop)](https://coveralls.io/github/labexp/osmtracker-android?branch=develop)
 
-**OSMTracker for Android™** is a mobile app designed for OpenStreetMap mappers and outdoor adventurers. It lets you log a GPS track to document your journey. Its customizable buttons let you simply add POIs as track points directly inside your GPX track.
+**OSMTracker** is a mobile app designed for OpenStreetMap mappers and outdoor adventurers. It lets you log a GPS track to document your journey. Its customizable buttons let you simply add POIs as track points directly inside your GPX track.
 
 It also supports voice recording, picture taking, and note-taking. This is the perfect app to survey a place or a path whether you are hiking, cycling, or exploring new areas.
 
@@ -32,6 +32,8 @@ Use this space for real-time discussions, guidance, and support.
 For bug reports or feature requests, continue using the [GitHub Issues](https://github.com/labexp/osmtracker-android/issues) tracker.
 
 
-## Note 📝
+## Notes 📝
 
-OSMTracker for Android™ official source code repository is [https://github.com/labexp/osmtracker-android](https://github.com/labexp/osmtracker-android).
+OSMTracker official source code repository is [https://github.com/labexp/osmtracker-android](https://github.com/labexp/osmtracker-android).
+
+OSMTracker (formerly known as OSMTracker for Android™) is an independent project separate from the discontinued [OSMtracker for Windows Mobile](https://wiki.openstreetmap.org/wiki/OSMtracker_(Windows_Mobile)), from which it was originally inspired.

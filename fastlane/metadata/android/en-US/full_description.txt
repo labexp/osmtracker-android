@@ -1,4 +1,4 @@
-<b>OSMTracker for Android</b> allows you to track your journey and mark significant waypoints. Waypoints can be marked
+<b>OSMTracker</b> allows you to track your journey and mark significant waypoints. Waypoints can be marked
 using a button with a tag, a quick voice recording, a text note, or by taking a picture. The various button pages and
 layouts can be customized to suit your OpenStreetMap activities. You can view your current track on top of an
 OpenStreetMap background.
