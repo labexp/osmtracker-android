@@ -2,7 +2,7 @@
 <resources>
   <!--Generic strings-->
   <string name="app_name">OSMTracker for Android™</string>
-  <string name="app_short_name">OSMTracker</string>
+  <string name="app_short_name" translatable="false">OSMTracker</string>
   <string name="app_description">Inspired by OSMTracker on Windows Mobile, it allows you to track your journeys, mark significant way points (Voice recording, photos), export them in GPX format for later use with Open Street Map tools like JOSM.</string>
   <!--TrackLogger-->
   <string name="tracklogger">Track logger</string>
@@ -272,13 +272,13 @@
   <string name="upload_to_github_pr_description">Pull Request Description</string>
   <!--END Upload to GitHub functionality-->
   <!--App Introduction-->
-  <string name="app_intro">OSMTracker for Android™ Introduction</string>
+  <string name="app_intro">OSMTracker Introduction</string>
   <!--Intro - slide1-->
-  <string name="app_intro_slide1_title">Welcome to OSMTracker for Android™ 👋</string>
+  <string name="app_intro_slide1_title">Welcome to OSMTracker 👋</string>
   <string name="app_intro_slide1_description">This App is free software that respects your freedom!</string>
   <!--Intro - slide2-->
   <string name="app_intro_slide2_title">Happy tracking 🗺 😎</string>
-  <string name="app_intro_slide2_description">OSMTracker for Android will use your GPS location to record trackpoints and waypoints, even when the App is running in background.
+  <string name="app_intro_slide2_description">OSMTracker will use your GPS location to record trackpoints and waypoints, even when the App is running in background.
 \nYour data is not used to support ads.</string>
   <string name="no_app_to_handle_file_type">No application was found to open this file.</string>
 </resources>
