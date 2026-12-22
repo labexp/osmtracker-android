@@ -2,7 +2,6 @@
 <resources>
   <!--Generic strings-->
   <string name="app_name">OSMTracker for Android™</string>
-  <string name="app_short_name">OSMTracker</string>
   <string name="app_description">Ez az Windows Mobile-on futó OSMTracker által ihletett alkalmazás lehetővé teszi az utazások nyomon követését, a fontosabb útpontok megjelölését (hangfelvétel, fotók), valamint azok GPX formátumban való exportálását későbbi felhasználás céljából olyan OpenStreetMap-eszközökkel, mint például a JOSM.</string>
   <!--TrackLogger-->
   <string name="tracklogger">Nyomvonalrögzítő</string>
@@ -52,6 +51,7 @@
   <string name="trackmgr_export_error">{0} nyomvonal exportálása sikertelen</string>
   <string name="trackmgr_exportall_confirm">Minden nyomvonal exportálva lesz, ami sokáig tarthat. Biztosan ezt szeretnéd?</string>
   <string name="trackmgr_prepare_for_share_error">Nem sikerült a következő nyomvonal feldolgozása: {0}</string>
+  <!--Track Picker-->
   <!--Track Detail-->
   <string name="trackdetail">Nyomvonal részletei</string>
   <string name="trackdetail_startdate">Kezdési időpont:</string>
@@ -269,13 +269,9 @@
   <string name="upload_to_github_pr_description">Pull request leírása</string>
   <!--END Upload to GitHub functionality-->
   <!--App Introduction-->
-  <string name="app_intro">OSMTracker for Android™ – bemutatkozás</string>
   <!--Intro - slide1-->
-  <string name="app_intro_slide1_title">Üdvözöl az OSMTracker for Android™ 👋</string>
   <string name="app_intro_slide1_description">Ez az alkalmazás szabad szoftver, amely tiszteletben tartja a szabadságodat!</string>
   <!--Intro - slide2-->
   <string name="app_intro_slide2_title">Jó nyomvonalrögzítést! 🗺 😎</string>
-  <string name="app_intro_slide2_description">Az OSMTracker for Android az GPS-pozíciód segítségével rögzít nyomvonalpontokat és útpontokat, még akkor is, ha az alkalmazás a háttérben fut.
-\nAz adataidat nem használjuk fel hirdetésekhez.</string>
   <string name="no_app_to_handle_file_type">Nem található alkalmazás a fájl megnyitásához.</string>
 </resources>
