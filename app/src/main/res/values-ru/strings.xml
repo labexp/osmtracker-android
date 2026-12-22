@@ -2,7 +2,6 @@
 <resources>
   <!--Generic strings-->
   <string name="app_name">OSMTracker для Android™</string>
-  <string name="app_short_name">OSMTracker</string>
   <string name="app_description">Вдохновленная OSMTracker для Windows  Mobile, эта программа дает возможность отслеживать траектории Ваших путешествий, отмечать важные места (в том числе записывать голосовые заметки и делать фотографии), сохранять их в формате GPX для дальнейшего использования с инструментами Open Street Map, например в редакторе JOSM.</string>
   <!--TrackLogger-->
   <string name="tracklogger">Регистратор треков</string>
@@ -51,6 +50,7 @@
   <string name="trackmgr_export_error">Невозможно экспортировать трек: {0}</string>
   <string name="trackmgr_exportall_confirm">Будут экспортированы все треки, что может занять продолжительное время. Вы уверены?</string>
   <string name="trackmgr_prepare_for_share_error">Невозможно обработать трек: {0}</string>
+  <!--Track Picker-->
   <!--Track Detail-->
   <string name="trackdetail">Подробности трека</string>
   <string name="trackdetail_startdate">Время начала:</string>
@@ -255,14 +255,9 @@
   <string name="upload_to_github_pr_description">Описание запроса слияния</string>
   <!--END Upload to GitHub functionality-->
   <!--App Introduction-->
-  <string name="app_intro">OSMTracker для Android ™ Введение</string>
   <!--Intro - slide1-->
-  <string name="app_intro_slide1_title">Добро пожаловать в OSMTracker для Android ™ 👋</string>
   <string name="app_intro_slide1_description">Это свободное приложение, уважающее вашу свободу!</string>
-  <!--Intro - slide What's new-->
   <!--Intro - slide2-->
   <string name="app_intro_slide2_title">Удачного трекинга 🗺 😎</string>
-  <string name="app_intro_slide2_description">OSMTracker для Android будет использовать ваше местоположение по GPS для записи точек трека и путевых точек, даже если приложение работает в фоновом режиме.
-\\ nВаши данные не используются для поддержки рекламы.</string>
   <string name="no_app_to_handle_file_type">Не найдено приложение для открытия этого файла.</string>
 </resources>
