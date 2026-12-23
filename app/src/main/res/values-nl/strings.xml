@@ -2,7 +2,6 @@
 <resources>
   <!--Generic strings-->
   <string name="app_name">OSMTracker voor Android™</string>
-  <string name="app_short_name">OSMTracker</string>
   <string name="app_description">Geïnspireerd door OSMTracker op Windows Mobile, stelt OSMTracker u in staat om uw routes op te nemen, belangrijke referentiepunten te markeren (geluidsopname, foto\'s), en alles te exporteren in GPX-formaat voor later gebruik met Open Street Map tools zoals JOSM.</string>
   <!--TrackLogger-->
   <string name="tracklogger">Traject-logger</string>
@@ -273,13 +272,9 @@ Selecteer het in de lijst om door te gaan.</string>
   <string name="upload_to_github_pr_description">Pull request beschrijving</string>
   <!--END Upload to GitHub functionality-->
   <!--App Introduction-->
-  <string name="app_intro">Introductie voor OSMTracker voor Android™</string>
   <!--Intro - slide1-->
-  <string name="app_intro_slide1_title">Welkom bij OSMTracker voor Android™ 👋</string>
   <string name="app_intro_slide1_description">Deze app is gratis software die uw vrijheid respecteert!</string>
   <!--Intro - slide2-->
   <string name="app_intro_slide2_title">Veel plezier met tracken! 🗺 😎</string>
-  <string name="app_intro_slide2_description">OSMTracker voor Android zal uw gps-locatie gebruiken om trajectpunten en referentiepunten op te nemen, zelfs wanneer de app op de achtergrond actief is.
-\nUw gegevens worden niet gebruikt om reclame te ondersteunen.</string>
   <string name="no_app_to_handle_file_type">Er is geen toepassing gevonden om dit bestand te openen.</string>
 </resources>

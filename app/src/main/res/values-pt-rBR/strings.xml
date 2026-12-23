@@ -2,7 +2,6 @@
 <resources>
   <!--Generic strings-->
   <string name="app_name">OSMTracker para Android™</string>
-  <string name="app_short_name">OSMTracker</string>
   <string name="app_description">Inspirado no OSMTracker para Windows Mobile, permite gravar suas trilhas, marcar pontos de interesse significativos (gravação de voz, fotos) e exportá-las no formato GPX para uso posterior em ferramentas para o Open Street Map como JOSM.</string>
   <!--TrackLogger-->
   <string name="tracklogger">Registro da trilha</string>
@@ -272,13 +271,9 @@
   <string name="upload_to_github_pr_description">Descrição do Pull Request</string>
   <!--END Upload to GitHub functionality-->
   <!--App Introduction-->
-  <string name="app_intro">OSMTracker para Android ™ Introdução</string>
   <!--Intro - slide1-->
-  <string name="app_intro_slide1_title">Bem-vindo ao OSMTracker para Android ™ 👋</string>
   <string name="app_intro_slide1_description">Este App é um software gratuito que respeita a sua liberdade!</string>
   <!--Intro - slide2-->
   <string name="app_intro_slide2_title">Boas trilhas 🗺 😎</string>
-  <string name="app_intro_slide2_description">OSMTracker para Android usará sua localização GPS para registrar trackpoints e waypoints, mesmo quando o aplicativo está sendo executado em segundo plano.
-\nSeus dados não são usados para oferecer suporte a anúncios. </string>
   <string name="no_app_to_handle_file_type">Nenhum aplicativo foi encontrado para abrir este arquivo.</string>
 </resources>

@@ -2,7 +2,6 @@
 <resources>
   <!--Generic strings-->
   <string name="app_name">OSMTracker för Android™</string>
-  <string name="app_short_name">OSMTracker</string>
   <string name="app_description">Inspirerad av OSMTracker för Windows Mobile. Låter dig spara din färdväg, notera intressanta platser (det går även att skapa röst- och bildnoteringar) och exportera dem i GPX-format för att sedan kunna använda dem i OpenStreetMap-verktyg som t.ex. JOSM.</string>
   <!--TrackLogger-->
   <string name="tracklogger">Spårloggning</string>
@@ -51,6 +50,7 @@
   <string name="trackmgr_export_error">Kan inte exportera spår: {0}</string>
   <string name="trackmgr_exportall_confirm">Alla spår kommer att exporteras vilket kan ta lång tid. Är du säker?</string>
   <string name="trackmgr_prepare_for_share_error">Kan inte hantera spåret: {0}</string>
+  <!--Track Picker-->
   <!--Track Detail-->
   <string name="trackdetail">Spårdetaljer</string>
   <string name="trackdetail_startdate">Starttid:</string>
@@ -255,14 +255,9 @@
   <string name="upload_to_github_pr_description">Beskrivning av dra-förfrågan</string>
   <!--END Upload to GitHub functionality-->
   <!--App Introduction-->
-  <string name="app_intro">Introduktion till OSMTracker for Android™</string>
   <!--Intro - slide1-->
-  <string name="app_intro_slide1_title">Välkommen till OSMTracker for Android™ 👋</string>
   <string name="app_intro_slide1_description">Den här appen är fri programvara som respekterar din frihet!</string>
-  <!--Intro - slide What's new-->
   <!--Intro - slide2-->
   <string name="app_intro_slide2_title">Lycka till med spårningen 🗺😎</string>
-  <string name="app_intro_slide2_description">OSMTracker för Android kommer att använda din GPS-position för att spela in spårpunkter och vägpunkter, även när appen körs i bakgrunden.
-\nDina data används inte för annonsering.</string>
   <string name="no_app_to_handle_file_type">Ingen app hittades för att öppna den här filen.</string>
 </resources>

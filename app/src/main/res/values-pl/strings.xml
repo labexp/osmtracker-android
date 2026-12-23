@@ -2,7 +2,6 @@
 <resources>
   <!--Generic strings-->
   <string name="app_name">OSMTracker Android™</string>
-  <string name="app_short_name">OSMTracker</string>
   <string name="app_description">Aplikacja zainspirowana OSMTrackerem dla Windows Mobile, pozwala śledzić Twoje podróże, oznaczać istotne w trasie punkty (nagrywając głos lub robiąc zdjęcia). Zapisane trasy można wyeksportować do formatu GPX w celu późniejszego użycia ich w narzędziach takich jak JOSM.</string>
   <!--TrackLogger-->
   <string name="tracklogger">Zapisywanie śladu</string>
@@ -51,6 +50,7 @@
   <string name="trackmgr_export_error">Nie można eksportować śladu: {0}</string>
   <string name="trackmgr_exportall_confirm">Wszystkie ślady zostaną wysłane, może to zająć dużo czasu. Jesteś pewien?</string>
   <string name="trackmgr_prepare_for_share_error">Nie można przetworzyć śladu: {0}</string>
+  <!--Track Picker-->
   <!--Track Detail-->
   <string name="trackdetail">Szczegóły śladu</string>
   <string name="trackdetail_startdate">Start:</string>
@@ -251,14 +251,9 @@ głosową</string>
   <string name="upload_to_github_pr_description">Opis wniosku o ściągnięcie</string>
   <!--END Upload to GitHub functionality-->
   <!--App Introduction-->
-  <string name="app_intro">Wprowadzenie do OSMTracker Android™</string>
   <!--Intro - slide1-->
-  <string name="app_intro_slide1_title">Witaj w OSMTracker Android™ 👋</string>
   <string name="app_intro_slide1_description">Ta aplikacja jest wolnym oprogramowaniem i szanuje Twoją wolność!</string>
-  <!--Intro - slide What's new-->
   <!--Intro - slide2-->
   <string name="app_intro_slide2_title">Miłego zbierania śladów 🗺 😎</string>
-  <string name="app_intro_slide2_description">OSMTracker Android będzie używał Twojej pozycji GPS, aby zarejestrować punkty trasy i punkty orientacyjne, nawet jeśli aplikacja działa w tle.
-\n Twoje dane nie są używane w celach reklamowych.</string>
   <string name="no_app_to_handle_file_type">Nie znaleziono aplikacji, która może otworzyć ten plik.</string>
 </resources>
