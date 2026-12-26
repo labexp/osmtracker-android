@@ -23,11 +23,15 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ContentProviderController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowContentResolver;
+import org.w3c.dom.Document;
+import org.w3c.dom.Element;
 
 import java.io.File;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+
+import javax.xml.parsers.DocumentBuilderFactory;
 
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 25, qualifiers = "es")
@@ -124,6 +128,37 @@ public class ExportToTempFileTaskTest {
 			assertFalse("GPX should not contain <accuracy> when the trackpoint has no accuracy",
 					actualXml.contains("<accuracy>"));
 		}
+	}
+
+	@Test
+	public void writeGpxFile_escapesXmlSpecialCharactersInMetadata() throws Exception {
+		String name = "Smith & Sons <north>";
+		String description = "\"Cafe\" & Bar's garden, height > 5 &amp; < 10";
+
+		try (MatrixCursor pointCursor = createPointCursor(new Double[]{null, null});
+			 MatrixCursor wptCursor = createWptCursor()) {
+
+			TestTempExportTask task = new TestTempExportTask(context, testTrackId);
+			File outputFile = task.getTmpFile();
+
+			task.writeGpxFile(name, "food & drink, a<b", description,
+					pointCursor, wptCursor, outputFile);
+
+			// Fails with a SAXParseException when the file is not well-formed XML
+			Document gpx = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+					.parse(outputFile);
+			Element metadata = (Element) gpx.getElementsByTagName("metadata").item(0);
+
+			assertEquals(name, getText(metadata, "name", 0));
+			assertEquals("food & drink", getText(metadata, "keywords", 0));
+			assertEquals("a<b", getText(metadata, "keywords", 1));
+			assertEquals(description, getText(metadata, "desc", 0));
+			assertEquals(2, gpx.getElementsByTagName("trkpt").getLength());
+		}
+	}
+
+	private String getText(Element parent, String tagName, int index) {
+		return parent.getElementsByTagName(tagName).item(index).getTextContent();
 	}
 
 	// Helper method to create the point cursor

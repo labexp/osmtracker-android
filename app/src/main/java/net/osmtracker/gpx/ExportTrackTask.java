@@ -10,6 +10,7 @@ import android.content.DialogInterface.OnClickListener;
 import android.database.Cursor;
 import android.media.MediaScannerConnection;
 import android.os.AsyncTask;
+import android.text.TextUtils;
 import android.util.Log;
 import android.widget.Toast;
 
@@ -297,15 +298,16 @@ public abstract class ExportTrackTask extends AsyncTask<Void, Long, Boolean> {
 
 			writer.write("\t<metadata>\n");
 
+			// The name, tags and description are typed by the user and may contain &, < or >
 			// Write the track's name to a tag
-			if((trackName != null && !trackName.equals(""))) writer.write("\t\t<name>"+ trackName +"</name>\n");
+			if((trackName != null && !trackName.equals(""))) writer.write("\t\t<name>" + TextUtils.htmlEncode(trackName) + "</name>\n");
 
 			if (tags != null && !tags.equals("")) {
 				for (String tag : tags.split(","))
-					writer.write("\t\t<keywords>" + tag.trim() + "</keywords>\n");
+					writer.write("\t\t<keywords>" + TextUtils.htmlEncode(tag.trim()) + "</keywords>\n");
 			}
 
-			if ((track_description != null && !track_description.equals(""))) writer.write("\t\t<desc>" + track_description + "</desc>\n");
+			if ((track_description != null && !track_description.equals(""))) writer.write("\t\t<desc>" + TextUtils.htmlEncode(track_description) + "</desc>\n");
 
 			writer.write("\t</metadata>\n");
 
