@@ -383,16 +383,46 @@ public class DataHelper {
 			contentResolver.delete(Uri.withAppendedPath(TrackContentProvider.CONTENT_URI_NOTE_UUID, uuid), null, null);
 		}
 	}
+
+	/**
+	 * Start tracking by deactivating any previously active track
+	 * and marking the target track active.
+	 * @param trackId Id of the track
+	 */
+	public void startTracking(long trackId) {
+		ContentValues deactivateValues = new ContentValues();
+		deactivateValues.put(TrackContentProvider.Schema.COL_ACTIVE,
+				TrackContentProvider.Schema.VAL_TRACK_INACTIVE);
+		contentResolver.update(TrackContentProvider.CONTENT_URI_TRACK_ACTIVE, deactivateValues,
+				null, null);
+
+		Uri trackUri = ContentUris.withAppendedId(TrackContentProvider.CONTENT_URI_TRACK, trackId);
+		ContentValues activateValues = new ContentValues();
+		activateValues.put(TrackContentProvider.Schema.COL_ACTIVE,
+				TrackContentProvider.Schema.VAL_TRACK_ACTIVE);
+		contentResolver.update(trackUri, activateValues, null, null);
+	}
 	
 	/**
 	 * Stop tracking by making the track inactive
 	 * @param trackId Id of the track
 	 */
 	public void stopTracking(long trackId) {
+		if (trackId < 0) {
+			return;
+		}
 		Uri trackUri = ContentUris.withAppendedId(TrackContentProvider.CONTENT_URI_TRACK, trackId);
 		ContentValues values = new ContentValues();
 		values.put(TrackContentProvider.Schema.COL_ACTIVE, TrackContentProvider.Schema.VAL_TRACK_INACTIVE);
 		contentResolver.update(trackUri, values, null, null);
+	}
+
+	/**
+	 * Find the active track ID, if any.
+	 * @return the active track ID, or -1
+	 */
+	public long getActiveTrackId() {
+		return getActiveTrackId(contentResolver);
 	}
 
 	/**
@@ -402,11 +432,14 @@ public class DataHelper {
 	 */
 	public static long getActiveTrackId(ContentResolver cr) {
 		long currentTrackId = -1;
-		Cursor ca = cr.query(TrackContentProvider.CONTENT_URI_TRACK_ACTIVE, null, null, null, null);
-		if (ca.moveToFirst()) {
-			currentTrackId = ca.getLong(ca.getColumnIndex(TrackContentProvider.Schema.COL_ID));
+		Cursor ca = cr.query(TrackContentProvider.CONTENT_URI_TRACK_ACTIVE, null,
+				null, null, null);
+		if (ca != null) {
+			if (ca.moveToFirst()) {
+				currentTrackId = ca.getLong(ca.getColumnIndex(TrackContentProvider.Schema.COL_ID));
+			}
+			ca.close();
 		}
-		ca.close();
 		return currentTrackId;
 	}
 
