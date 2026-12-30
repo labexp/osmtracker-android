@@ -38,9 +38,14 @@ import net.osmtracker.listener.SensorListener;
  * @author Nicolas Guillaumin
  *
  */
-public class GPSLogger extends Service implements LocationListener {
+public class GPSLogger extends Service implements LocationListener, TrackingEngine {
 
 	private static final String TAG = GPSLogger.class.getSimpleName();
+
+	/**
+	 * Facade that receives state updates and dispatches start/stop commands.
+	 */
+	private TrackingController trackingController;
 
 	/**
 	 * Data helper.
@@ -86,12 +91,12 @@ public class GPSLogger extends Service implements LocationListener {
 	/**
 	 * Current Track ID
 	 */
-	private long currentTrackId = -1;
+	private long currentTrackId = TrackingState.NO_TRACK_ID;
 
-    	/**
+	/**
 	 * Current Segment ID
 	 */
-	private long currentSegmentId = -1;
+	private long currentSegmentId = TrackingState.NO_SEGMENT_ID;
 
 	/**
 	 * the timestamp of the last GPS fix we used
@@ -298,14 +303,41 @@ public class GPSLogger extends Service implements LocationListener {
 		// register for atmospheric pressure updates
 		pressureListener.register(this, use_barometer);
 
+		trackingController = TrackingController.getInstance(this);
+		trackingController.attachEngine(this);
+		publishState();
+
 		super.onCreate();
 	}
 	
 	@Override
 	public int onStartCommand(Intent intent, int flags, int startId) {
-		Log.v(TAG, "Service onStartCommand(-,"+flags+","+startId+")");
+		Log.v(TAG, "Service onStartCommand(-," + flags + "," + startId + ")");
 		createNotificationChannel();
 		startForeground(NOTIFICATION_ID, getNotification());
+
+		if (intent != null) {
+			String action = intent.getAction();
+			if (TrackingController.ACTION_START_TRACKING.equals(action)) {
+				long trackId = intent.getLongExtra(TrackContentProvider.Schema.COL_TRACK_ID,
+						TrackingState.NO_TRACK_ID);
+				if (trackId != TrackingState.NO_TRACK_ID) {
+					startTracking(trackId);
+				}
+			} else if (TrackingController.ACTION_STOP_TRACKING.equals(action)) {
+				stopTrackingAndSave();
+			}
+		} else {
+			// Process was killed and restarted by START_STICKY:
+			// resume only if the DB still marks a track active.
+			long activeTrackId = dataHelper.getActiveTrackId();
+			if (activeTrackId != TrackingState.NO_TRACK_ID) {
+				startTracking(activeTrackId);
+			} else {
+				stopSelf();
+			}
+		}
+
 		return Service.START_STICKY;
 	}
 
@@ -330,29 +362,61 @@ public class GPSLogger extends Service implements LocationListener {
 		sensorListener.unregister();
 		pressureListener.unregister();
 
+		if (trackingController != null) {
+			trackingController.detachEngine(this);
+		}
+
 		super.onDestroy();
 	}
 
 	/**
-	 * Start GPS tracking.
+	 * Start GPS tracking (or switch to a different track).
 	 */
-	private void startTracking(long trackId) {
+	@Override
+	public void startTracking(long trackId) {
+		if (trackId < 0) {
+			return;
+		}
+		if (isTracking && currentTrackId == trackId) {
+			publishState();
+			return;
+		}
+		if (isTracking && currentTrackId != TrackingState.NO_TRACK_ID) {
+			dataHelper.stopTracking(currentTrackId);
+		}
+
 		currentTrackId = trackId;
+		dataHelper.startTracking(trackId);
 		currentSegmentId = DataHelper.getSegmentIdFor(trackId, getContentResolver()) + 1;
-		Log.v(TAG, "Starting track logging for track #" + trackId + " segment #" +"/" + currentSegmentId);
+		Log.v(TAG, "Starting track logging for track #" + trackId + " segment #/" + currentSegmentId);
+
 		// Refresh notification with correct Track ID
 		NotificationManager nmgr = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
 		nmgr.notify(NOTIFICATION_ID, getNotification());
 		isTracking = true;
+		publishState();
+	}
+
+	@Override
+	public void stopTracking() {
+		stopTrackingAndSave();
 	}
 
 	/**
 	 * Stops GPS Logging
 	 */
 	private void stopTrackingAndSave() {
+		if (!isTracking && currentTrackId == TrackingState.NO_TRACK_ID) {
+			publishState();
+			this.stopSelf();
+			return;
+		}
 		isTracking = false;
-		dataHelper.stopTracking(currentTrackId);
-		currentTrackId = -1;
+		long trackToStop = currentTrackId;
+		currentTrackId = TrackingState.NO_TRACK_ID;
+		currentSegmentId = TrackingState.NO_SEGMENT_ID;
+		dataHelper.stopTracking(trackToStop);
+		publishState();
 		this.stopSelf();
 	}
 
@@ -362,36 +426,38 @@ public class GPSLogger extends Service implements LocationListener {
 		isGpsEnabled = true;
 
 		// Wait for minimum accuracy before starting
-		if(!isStartAccuracySatisfied){
+		if (!isStartAccuracySatisfied) {
 			// Prevents a never satisfied condition when accuracy is not available in the device
 			if (!location.hasAccuracy() || location.getAccuracy() <= gpsAccuracyToStart) {
 				// Precision achieved we unlocked the door and began recording this one and the following ones.
 				isStartAccuracySatisfied = true;
-			}
-			else {
+			} else {
 				Log.d(TAG, "Location discarded because min accuracy not satisfied");
+				publishState();
 				return;
 			}
 		}
 
 		// first of all we check if the time from the last used fix to the current fix is greater than the logging interval
-		if((lastGPSTimestamp + gpsLoggingInterval) < System.currentTimeMillis()){
+		if ((lastGPSTimestamp + gpsLoggingInterval) < System.currentTimeMillis()) {
 			// Check whether distance is greater than accuracy
-			if(gpsLoggingDistGtAccuracy &&
-			   lastLocation != null &&
-			   location.distanceTo(lastLocation) <= location.getAccuracy()) {
+			if (gpsLoggingDistGtAccuracy &&
+					lastLocation != null &&
+					location.distanceTo(lastLocation) <= location.getAccuracy()) {
 				Log.d(TAG, "Location ignored because distance is less than accuracy");
+				publishState();
 				return;
 			}
 
 			lastGPSTimestamp = System.currentTimeMillis(); // save the time of this fix
-		
 			lastLocation = location;
-			
+
 			if (isTracking) {
-				dataHelper.track(currentTrackId, location, sensorListener.getAzimuth(), sensorListener.getAccuracy(), pressureListener.getPressure(), currentSegmentId);
+				dataHelper.track(currentTrackId, location, sensorListener.getAzimuth(),
+						sensorListener.getAccuracy(), pressureListener.getPressure(), currentSegmentId);
 			}
 		}
+		publishState();
 	}
 
 	/**
@@ -443,16 +509,34 @@ public class GPSLogger extends Service implements LocationListener {
 	@Override
 	public void onProviderDisabled(String provider) {
 		isGpsEnabled = false;
+		publishState();
 	}
 
 	@Override
 	public void onProviderEnabled(String provider) {
 		isGpsEnabled = true;
+		publishState();
 	}
 
 	@Override
 	public void onStatusChanged(String provider, int status, Bundle extras) {
 		// Not interested in provider status			
+	}
+
+	private void publishState() {
+		if (trackingController != null) {
+			trackingController.updateState(new TrackingState(
+					isTracking,
+					currentTrackId,
+					currentSegmentId,
+					isGpsEnabled,
+					isStartAccuracySatisfied,
+					lastLocation));
+		}
+	}
+
+	public long getCurrentTrackId() {
+		return currentTrackId;
 	}
 
 	/**
@@ -464,7 +548,7 @@ public class GPSLogger extends Service implements LocationListener {
 	}
 	
 	/**
-	 * Setter for isTracking
+	 * Getter for isTracking
 	 * @return true if we're currently tracking, otherwise false.
 	 */
 	public boolean isTracking() {

@@ -56,7 +56,7 @@ public class TrackingController {
 	/**
 	 * Package-private reset hook for isolating unit tests.
 	 */
-	static synchronized void resetForTests() {
+	public static synchronized void resetForTests() {
 		instance = null;
 	}
 
