@@ -4,11 +4,10 @@ import java.text.DecimalFormat;
 
 import net.osmtracker.OSMTracker;
 import net.osmtracker.R;
-import net.osmtracker.activity.TrackLogger;
 
 import android.Manifest;
+import android.app.Activity;
 import android.content.Context;
-import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.location.GnssStatus;
 import android.location.Location;
@@ -17,6 +16,7 @@ import android.location.LocationManager;
 import android.location.LocationProvider;
 import android.os.Bundle;
 
+import androidx.annotation.Nullable;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.preference.PreferenceManager;
@@ -52,9 +52,16 @@ public class GpsStatusRecord extends LinearLayout implements LocationListener {
 	private final static int[] SAT_INDICATOR_TRESHOLD = {2, 3, 4, 6, 8};
 
 	/**
-	 * Containing activity
+	 * Optional Activity used to request location permission at runtime.
 	 */
-	private TrackLogger activity;
+	@Nullable
+	private Activity permissionActivity;
+
+	/**
+	 * Optional listener notified of GPS enable/disable events.
+	 */
+	@Nullable
+	private GpsStatusListener statusListener;
 
 	/**
 	 * Reference to LocationManager
@@ -91,7 +98,7 @@ public class GpsStatusRecord extends LinearLayout implements LocationListener {
 	 */
 	private int fixCount = 0;
 
-	
+
 	public GpsStatusRecord(Context context, AttributeSet attrs) {
 		super(context, attrs);
 		LayoutInflater.from(context).inflate(R.layout.gpsstatus_record, this, true);
@@ -100,26 +107,37 @@ public class GpsStatusRecord extends LinearLayout implements LocationListener {
 		gpsLoggingInterval = Long.parseLong(PreferenceManager.getDefaultSharedPreferences(context).getString(
 				OSMTracker.Preferences.KEY_GPS_LOGGING_INTERVAL, OSMTracker.Preferences.VAL_GPS_LOGGING_INTERVAL)) * 1000;
 
-		if (context instanceof TrackLogger) {
-			activity = (TrackLogger) context;
-			lmgr = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
+		lmgr = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
+		if (context instanceof Activity) {
+			permissionActivity = (Activity) context;
 		}
-		
+		if (context instanceof GpsStatusListener) {
+			statusListener = (GpsStatusListener) context;
+		}
+
 		// Initialize waiting message (0 satellites so far)
 		TextView tvAccuracy = (TextView) findViewById(R.id.gpsstatus_record_tvAccuracy);
 		tvAccuracy.setText(getResources().getString(R.string.various_waiting_gps_fix)
 				.replace("{0}", "0")
 				.replace("{1}", "0"));
+	}
 
+	public void setGpsStatusListener(@Nullable GpsStatusListener listener) {
+		this.statusListener = listener;
 	}
 
 	public void requestLocationUpdates(boolean request) {
+		if (lmgr == null) {
+			return;
+		}
 		if (request) {
-			if (ContextCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+			if (ContextCompat.checkSelfPermission(getContext(), Manifest.permission.ACCESS_FINE_LOCATION)
+					== PackageManager.PERMISSION_GRANTED) {
 				lmgr.requestLocationUpdates(LocationManager.GPS_PROVIDER, 0, 0, this);
 				lmgr.registerGnssStatusCallback(mStatusCallback);
-			} else {
-				ActivityCompat.requestPermissions(activity, new String[]{Manifest.permission.ACCESS_FINE_LOCATION},
+			} else if (permissionActivity != null) {
+				ActivityCompat.requestPermissions(permissionActivity,
+						new String[]{Manifest.permission.ACCESS_FINE_LOCATION},
 						REQUEST_CODE_GPS_PERMISSIONS);
 			}
 		} else {
@@ -161,12 +179,12 @@ public class GpsStatusRecord extends LinearLayout implements LocationListener {
 			Log.v(TAG, "Location received " + location);
 			if (!gpsActive) {
 				gpsActive = true;
-				// GPS activated, activate UI
-				activity.onGpsEnabled();
+				if (statusListener != null) {
+					statusListener.onGpsEnabled();
+				}
 				manageRecordingIndicator(true);
-			}
-			else if (gpsActive && !activity.getButtonsEnabled()) {
-				activity.onGpsEnabled();
+			} else if (statusListener != null && !statusListener.areActionButtonsEnabled()) {
+				statusListener.onGpsEnabled();
 				manageRecordingIndicator(true);
 			}
 
@@ -194,7 +212,9 @@ public class GpsStatusRecord extends LinearLayout implements LocationListener {
 		gpsActive = false;
 		((ImageView) findViewById(R.id.gpsstatus_record_imgSatIndicator)).setImageResource(R.drawable.sat_indicator_off);
 		((TextView) findViewById(R.id.gpsstatus_record_tvAccuracy)).setText("");
-		activity.onGpsDisabled();
+		if (statusListener != null) {
+			statusListener.onGpsDisabled();
+		}
 	}
 
 	@Override
@@ -217,7 +237,9 @@ public class GpsStatusRecord extends LinearLayout implements LocationListener {
 				imgSatIndicator.setImageResource(R.drawable.sat_indicator_off);
 				tvAccuracy.setText("");
 				gpsActive = false;
-				activity.onGpsDisabled();
+				if (statusListener != null) {
+					statusListener.onGpsDisabled();
+				}
 				break;
 			case LocationProvider.TEMPORARILY_UNAVAILABLE:
 				imgSatIndicator.setImageResource(R.drawable.sat_indicator_unknown);

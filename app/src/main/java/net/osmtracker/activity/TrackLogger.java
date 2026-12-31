@@ -10,7 +10,6 @@ import android.content.ContentValues;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
-import android.content.ServiceConnection;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
@@ -41,13 +40,15 @@ import net.osmtracker.OSMTracker;
 import net.osmtracker.R;
 import net.osmtracker.db.DataHelper;
 import net.osmtracker.db.TrackContentProvider;
+import net.osmtracker.layout.GpsStatusListener;
 import net.osmtracker.layout.GpsStatusRecord;
 import net.osmtracker.layout.UserDefinedLayout;
 import net.osmtracker.listener.PressureListener;
 import net.osmtracker.listener.SensorListener;
 import net.osmtracker.receiver.MediaButtonReceiver;
-import net.osmtracker.service.gps.GPSLogger;
-import net.osmtracker.service.gps.GPSLoggerServiceConnection;
+import net.osmtracker.service.gps.TrackingController;
+import net.osmtracker.service.gps.TrackingState;
+import net.osmtracker.service.gps.TrackingStateListener;
 import net.osmtracker.util.CustomLayoutsUtils;
 import net.osmtracker.util.FileSystemUtils;
 import net.osmtracker.util.ThemeValidator;
@@ -67,7 +68,7 @@ import java.util.UUID;
  * @author Nicolas Guillaumin
  * 
  */
-public class TrackLogger extends Activity {
+public class TrackLogger extends Activity implements TrackingStateListener, GpsStatusListener {
 
 	private static final String TAG = TrackLogger.class.getSimpleName();
 
@@ -95,19 +96,9 @@ public class TrackLogger extends Activity {
 	public static final String TAG_SEPARATOR = ",";
 	
 	/**
-	 * Bundle state key button state.
+	 * Facade for starting, stopping, querying, and observing tracking.
 	 */
-	public static final String STATE_BUTTONS_ENABLED = "buttonsEnabled";
-
-	/**
-	 * GPS Logger service, to receive events and be able to update UI.
-	 */
-	private GPSLogger gpsLogger;
-
-	/**
-	 * GPS Logger service intent, to be used in start/stopService();
-	 */
-	private Intent gpsLoggerServiceIntent;
+	private TrackingController trackingController;
 
 	/**
 	 * Main button layout
@@ -131,11 +122,6 @@ public class TrackLogger extends Activity {
 	 */
 	private long currentTrackId;
 
-	/**
-	 * Handles the bind to the GPS Logger service
-	 */
-	private ServiceConnection gpsLoggerConnection = new GPSLoggerServiceConnection(this);
-	
 	/**
 	 * Keeps the SharedPreferences
 	 */
@@ -191,8 +177,7 @@ public class TrackLogger extends Activity {
 		String layoutName = CustomLayoutsUtils.getCurrentLayoutName(getApplicationContext());
 		layoutNameTags.add(layoutName);
 
-		gpsLoggerServiceIntent = new Intent(this, GPSLogger.class);
-		gpsLoggerServiceIntent.putExtra(TrackContentProvider.Schema.COL_TRACK_ID, currentTrackId);
+		trackingController = TrackingController.getInstance(this);
 
 		// Populate default preference values
 		PreferenceManager.setDefaultValues(this, R.xml.preferences, false);
@@ -210,11 +195,6 @@ public class TrackLogger extends Activity {
 		// set trackLogger to keepScreenOn depending on the user's preference
 		View trackLoggerView = findViewById(R.id.tracklogger_root);
 		trackLoggerView.setKeepScreenOn(prefs.getBoolean(OSMTracker.Preferences.KEY_UI_DISPLAY_KEEP_ON, OSMTracker.Preferences.VAL_UI_DISPLAY_KEEP_ON));
-
-		// we'll restore previous button state, GPSStatusRecord will enable all buttons, as soon as there's a gps fix
-		if(savedInstanceState != null){
-			buttonsEnabled = savedInstanceState.getBoolean(STATE_BUTTONS_ENABLED, false);
-		}
 		
 		// create sensor listener
 		sensorListener = new SensorListener();
@@ -336,24 +316,17 @@ public class TrackLogger extends Activity {
 		// Register GPS status update for upper controls
 		((GpsStatusRecord) findViewById(R.id.gpsStatus)).requestLocationUpdates(true);
 
-		// Start GPS Logger service
-		startService(gpsLoggerServiceIntent);
+		// Observe tracking state and start tracking if this track is not already active
+		trackingController.addListener(this);
+		if (!trackingController.isTracking() || trackingController.getCurrentTrackId() != currentTrackId) {
+			trackingController.startTracking(currentTrackId);
+		}
 
-		// Bind to GPS service.
-		// We can't use BIND_AUTO_CREATE here, because when we'll ubound
-		// later, we want to keep the service alive in background
-		bindService(gpsLoggerServiceIntent, gpsLoggerConnection, 0);
-		
 		// connect the sensor listener
 		sensorListener.register(this);
 
 		// connect the pressure listener
 		pressureListener.register(this, prefs.getBoolean(OSMTracker.Preferences.KEY_USE_BAROMETER,OSMTracker.Preferences.VAL_USE_BAROMETER));
-
-		setEnabledActionButtons(buttonsEnabled);
-		if(!buttonsEnabled){
-			Toast.makeText(this, R.string.tracklogger_waiting_gps, Toast.LENGTH_LONG).show();
-		}
 
 		mAudioManager.registerMediaButtonEventReceiver(mediaButtonReceiver);
 
@@ -393,16 +366,8 @@ public class TrackLogger extends Activity {
 		// Un-register GPS status update for upper controls
 		((GpsStatusRecord) findViewById(R.id.gpsStatus)).requestLocationUpdates(false);
 
-		if (gpsLogger != null) {
-			if (!gpsLogger.isTracking()) {
-				Log.v(TAG, "Service is not tracking, trying to stopService()");
-				unbindService(gpsLoggerConnection);
-				stopService(gpsLoggerServiceIntent);
-			} else {
-				unbindService(gpsLoggerConnection);
-			}
-		}
-		
+		trackingController.removeListener(this);
+
 		if (sensorListener!=null) {
 			sensorListener.unregister();
 		}
@@ -419,17 +384,32 @@ public class TrackLogger extends Activity {
 	@Override
 	protected void onSaveInstanceState(Bundle outState) {
 		// Save the fact that we are currently tracking or not
-		if(gpsLogger != null){
-			outState.putBoolean(STATE_IS_TRACKING, gpsLogger.isTracking());
-		}
-		outState.putBoolean(STATE_BUTTONS_ENABLED, buttonsEnabled);
+		outState.putBoolean(STATE_IS_TRACKING, trackingController.isTracking());
 
 		super.onSaveInstanceState(outState);
+	}
+
+	@Override
+	public void onTrackingStateChanged(@NonNull TrackingState state) {
+		GpsStatusRecord gpsStatusRecord = findViewById(R.id.gpsStatus);
+		if (gpsStatusRecord != null) {
+			gpsStatusRecord.manageRecordingIndicator(state.isTracking());
+		}
+		boolean canRecord = state.isTracking()
+				&& state.isStartAccuracySatisfied()
+				&& state.isGpsEnabled();
+		setEnabledActionButtons(canRecord);
+	}
+
+	@Override
+	public boolean areActionButtonsEnabled() {
+		return buttonsEnabled;
 	}
 
 	/**
 	 * Called when GPS is disabled
 	 */
+	@Override
 	public void onGpsDisabled() {
 		// GPS disabled. Grey all.
 		setEnabledActionButtons(false);
@@ -438,9 +418,11 @@ public class TrackLogger extends Activity {
 	/**
 	 * Called when GPS is enabled
 	 */
+	@Override
 	public void onGpsEnabled() {
 		// Buttons can be enabled
-		if (gpsLogger != null && gpsLogger.isTracking() && gpsLogger.isStartAccuracySatisfied()) {
+		TrackingState state = trackingController.getState();
+		if (state.isTracking() && state.isStartAccuracySatisfied()) {
 			setEnabledActionButtons(true);
 		}
 	}
@@ -471,16 +453,15 @@ public class TrackLogger extends Activity {
 		Intent i;
 		switch (item.getItemId()) {
 		case R.id.tracklogger_menu_stoptracking:
-			// Start / Stop tracking	
-			if (gpsLogger.isTracking()) {
+			if (trackingController.isTracking()) {
 				saveTagsForTrack();
-
-				Intent intent = new Intent(OSMTracker.INTENT_STOP_TRACKING);
-				intent.setPackage(getPackageName());
-				sendBroadcast(intent);
-				((GpsStatusRecord) findViewById(R.id.gpsStatus)).manageRecordingIndicator(false);
+				trackingController.stopTracking();
+				GpsStatusRecord gpsStatusRecord = findViewById(R.id.gpsStatus);
+				if (gpsStatusRecord != null) {
+					gpsStatusRecord.manageRecordingIndicator(false);
+				}
 				finish();
-			}		
+			}
 			break;
 		case R.id.tracklogger_menu_settings:
 			// Start settings activity
@@ -528,20 +509,21 @@ public class TrackLogger extends Activity {
 			break;
 		case KeyEvent.KEYCODE_CAMERA:
 			Log.d(TAG, "click on camera button");
-			if (gpsLogger.isTracking()) {
+			if (trackingController.isTracking()) {
 				requestStillImage();
 			}
 			break;
 		case KeyEvent.KEYCODE_DPAD_CENTER:
 			// API Level 3 doesn't support long presses, so we need to do this manually
-			if((gpsLogger != null && gpsLogger.isTracking()) && (event.getEventTime() - event.getDownTime()) > OSMTracker.LONG_PRESS_TIME){
+			if((trackingController.isTracking())
+					&& (event.getEventTime() - event.getDownTime()) > OSMTracker.LONG_PRESS_TIME){
 				// new long press of dpad center detected, start voice recording dialog
 				this.showDialog(DIALOG_VOICE_RECORDING);
 				return true;
 			}
 			break;
 		case KeyEvent.KEYCODE_HEADSETHOOK:
-			if (gpsLogger != null && gpsLogger.isTracking()){
+			if (trackingController.isTracking()){
 				this.showDialog(DIALOG_VOICE_RECORDING);
 				return true;
 			}
@@ -555,7 +537,7 @@ public class TrackLogger extends Activity {
 	 * the current track directory
 	 */
 	public void requestStillImage() {
-		if (gpsLogger.isTracking()) {
+		if (trackingController.isTracking()) {
 			final String pictureSource = prefs.getString(OSMTracker.Preferences.KEY_UI_PICTURE_SOURCE,
 					OSMTracker.Preferences.VAL_UI_PICTURE_SOURCE);
 			if (OSMTracker.Preferences.VAL_UI_PICTURE_SOURCE_CAMERA.equals(pictureSource)) {
@@ -652,25 +634,6 @@ public class TrackLogger extends Activity {
 	}
 
 	/**
-	 * Getter for gpsLogger
-	 * 
-	 * @return Activity {@link GPSLogger}
-	 */
-	public GPSLogger getGpsLogger() {
-		return gpsLogger;
-	}
-
-	/**
-	 * Setter for gpsLogger
-	 * 
-	 * @param l
-	 *				{@link GPSLogger} to set.
-	 */
-	public void setGpsLogger(GPSLogger l) {
-		this.gpsLogger = l;
-	}
-
-	/**
 	 * Create Image file according to DataHelper format and location
 	 *
 	 * @return a File
@@ -747,7 +710,7 @@ public class TrackLogger extends Activity {
 				currentTrackId = newIntent.getExtras().getLong(TrackContentProvider.Schema.COL_TRACK_ID);
 				setIntent(newIntent);
 			}
-			if (newIntent.hasExtra("mediaButton") && gpsLogger != null && gpsLogger.isTracking()) {
+			if (newIntent.hasExtra("mediaButton") && trackingController != null && trackingController.isTracking()) {
 				this.showDialog(DIALOG_VOICE_RECORDING);
 			}
 		}
