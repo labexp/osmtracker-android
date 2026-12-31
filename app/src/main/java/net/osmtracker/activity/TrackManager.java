@@ -1,5 +1,6 @@
 package net.osmtracker.activity;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 import androidx.core.app.ActivityCompat;
@@ -44,6 +45,9 @@ import net.osmtracker.exception.CreateTrackException;
 import net.osmtracker.gpx.ExportToStorageTask;
 import net.osmtracker.gpx.ExportToTempFileTask;
 import net.osmtracker.gpx.ZipHelper;
+import net.osmtracker.service.gps.TrackingController;
+import net.osmtracker.service.gps.TrackingState;
+import net.osmtracker.service.gps.TrackingStateListener;
 import net.osmtracker.util.FileSystemUtils;
 
 import java.io.File;
@@ -60,7 +64,7 @@ import java.util.Date;
  *  Original @author Nicolas Guillaumin
  */
 public class TrackManager extends AppCompatActivity
-		implements TrackListRVAdapter.TrackListRecyclerViewAdapterListener {
+		implements TrackListRVAdapter.TrackListRecyclerViewAdapterListener, TrackingStateListener {
 
 	private static final String TAG = TrackManager.class.getSimpleName();;
 
@@ -77,6 +81,11 @@ public class TrackManager extends AppCompatActivity
 
 	/** Constant used if no track is active (-1)*/
 	private static final long TRACK_ID_NO_TRACK = -1;
+
+	/**
+	 * Facade for starting, stopping, querying, and observing tracking.
+	 */
+	private TrackingController trackingController;
 
 	// The active track being recorded, if any, or {TRACK_ID_NO_TRACK};
 	// value is updated in {@link #onResume()}
@@ -103,6 +112,8 @@ public class TrackManager extends AppCompatActivity
 	protected void onCreate(Bundle savedInstanceState) {
 		super.onCreate(savedInstanceState);
 		setContentView(R.layout.trackmanager);
+
+		trackingController = TrackingController.getInstance(this);
 
 		Toolbar myToolbar = findViewById(R.id.my_toolbar);
 		setSupportActionBar(myToolbar);
@@ -145,21 +156,40 @@ public class TrackManager extends AppCompatActivity
 		//No tracks
 		if (recyclerViewAdapter.getItemCount() == 0) {
 			emptyView.setVisibility(View.VISIBLE);
-		} else{
+			trackingController.addListener(this);
+		} else {
 			emptyView.setVisibility(View.INVISIBLE);
-			// Is any track active?
-			currentTrackId = DataHelper.getActiveTrackId(getContentResolver());
+			// Registering immediately invokes onTrackingStateChanged() and updates currentTrackId
+			trackingController.addListener(this);
 			if (currentTrackId != TRACK_ID_NO_TRACK) {
 				Snackbar.make(findViewById(R.id.trackmgr_fab),
-						getResources().getString(R.string.trackmgr_continuetrack_hint)
-						.replace("{0}", Long.toString(currentTrackId)), Snackbar.LENGTH_LONG)
+								getResources().getString(R.string.trackmgr_continuetrack_hint)
+										.replace("{0}", Long.toString(currentTrackId)), Snackbar.LENGTH_LONG)
 						.setAction("Action", null).show();
 			}
 		}
-
 		super.onResume();
 	}
 
+	@Override
+	protected void onPause() {
+		trackingController.removeListener(this);
+		super.onPause();
+	}
+
+	@Override
+	public void onTrackingStateChanged(@NonNull TrackingState state) {
+		long newTrackId = state.isTracking()
+				? state.getTrackId()
+				: DataHelper.getActiveTrackId(getContentResolver());
+		if (newTrackId != currentTrackId) {
+			currentTrackId = newTrackId;
+			if (recyclerViewAdapter != null) {
+				updateTrackItemsInRecyclerView();
+			}
+			invalidateOptionsMenu();
+		}
+	}
 
 	/**
 	 * Configures and initializes the RecyclerView for displaying the list of tracks.
@@ -325,9 +355,9 @@ public class TrackManager extends AppCompatActivity
 		// Start track logger activity
 		try {
 			Intent i = new Intent(this, TrackLogger.class);
-			// New track
-			currentTrackId = createNewTrack();
-			i.putExtra(TrackContentProvider.Schema.COL_TRACK_ID, currentTrackId);
+			// New track (GPSLogger activates it once permission is granted)
+			long newTrackId = createNewTrack();
+			i.putExtra(TrackContentProvider.Schema.COL_TRACK_ID, newTrackId);
 			tryStartTrackLogger(i);
 		} catch (CreateTrackException cte) {
 			Toast.makeText(this,
@@ -422,12 +452,8 @@ public class TrackManager extends AppCompatActivity
 				stopActiveTrack();
 				break;
 			case R.id.trackmgr_contextmenu_resume:
-				// Activate the selected track if it is different from the currently active one
-				// (or if no track is currently active)
-				if (currentTrackId != contextMenuSelectedTrackid) {
-					setActiveTrack(contextMenuSelectedTrackid);
-				}
-				// Start the TrackLogger activity to begin logging the selected track
+				// Start the TrackLogger activity; GPSLogger will deactivate any previous track
+				// and mark this track active once location permission is granted.
 				i = new Intent(this, TrackLogger.class);
 				i.putExtra(TrackContentProvider.Schema.COL_TRACK_ID, contextMenuSelectedTrackid);
 				tryStartTrackLogger(i);
@@ -645,7 +671,7 @@ public class TrackManager extends AppCompatActivity
 				DataHelper.FILENAME_FORMATTER.format(new Date()));
 		values.put(TrackContentProvider.Schema.COL_START_DATE, startDate.getTime());
 		values.put(TrackContentProvider.Schema.COL_ACTIVE,
-				TrackContentProvider.Schema.VAL_TRACK_ACTIVE);
+				TrackContentProvider.Schema.VAL_TRACK_INACTIVE);
 		String visibility = preferences.getString(
 				OSMTracker.Preferences.KEY_OSM_TRACK_VISIBILITY,
 				OSMTracker.Preferences.VAL_OSM_TRACK_VISIBILITY
@@ -653,12 +679,7 @@ public class TrackManager extends AppCompatActivity
 		Log.d(TAG, "Visibility: " + visibility);
 		values.put(TrackContentProvider.Schema.COL_OSM_VISIBILITY, visibility);
 		Uri trackUri = getContentResolver().insert(TrackContentProvider.CONTENT_URI_TRACK, values);
-		long trackId = ContentUris.parseId(trackUri);
-
-		// set the active track
-		setActiveTrack(trackId);
-
-		return trackId;
+		return ContentUris.parseId(trackUri);
 	}
 
 	// This should be static because contains an AsyncTask
@@ -766,46 +787,16 @@ public class TrackManager extends AppCompatActivity
 	}
 
 	/**
-	 * Sets the active track
-	 * calls {stopActiveTrack()} to stop all currently
-	 * @param trackId ID of the track to activate
+	 * Stops the active track via {@link TrackingController}.
 	 */
-	private void setActiveTrack(long trackId){
-
-		// to be sure that no tracking will be in progress when we set a new track
-		stopActiveTrack();
-
-		// set the track active
-		ContentValues values = new ContentValues();
-		values.put(TrackContentProvider.Schema.COL_ACTIVE,
-				TrackContentProvider.Schema.VAL_TRACK_ACTIVE);
-		getContentResolver().update(TrackContentProvider.CONTENT_URI_TRACK, values,
-				TrackContentProvider.Schema.COL_ID + " = ?",
-				new String[] {Long.toString(trackId)});
-	}
-
-	/**
-	 * Stops the active track
-	 * Sends a broadcast to be received by GPSLogger to stop logging
-	 * and forces the DataHelper to stop tracking.
-	 */
-	private void stopActiveTrack(){
-		if(currentTrackId != TRACK_ID_NO_TRACK){
-			// we send a broadcast to inform all registered services to stop tracking
-			Intent intent = new Intent(OSMTracker.INTENT_STOP_TRACKING);
-			intent.setPackage(this.getPackageName());
-			sendBroadcast(intent);
-
-			// need to get sure, that the database is up to date
-			DataHelper dataHelper = new DataHelper(this);
-			dataHelper.stopTracking(currentTrackId);
-
-			// set the currentTrackId to "no track"
+	private void stopActiveTrack() {
+		if (currentTrackId != TRACK_ID_NO_TRACK || trackingController.isTracking()) {
+			trackingController.stopTracking();
 			currentTrackId = TRACK_ID_NO_TRACK;
-
-			// Change icon on track item
-			updateTrackItemsInRecyclerView();
-
+			if (recyclerViewAdapter != null) {
+				updateTrackItemsInRecyclerView();
+			}
+			invalidateOptionsMenu();
 		}
 	}
 
