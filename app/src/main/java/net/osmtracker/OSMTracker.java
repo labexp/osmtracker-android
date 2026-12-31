@@ -149,12 +149,24 @@ public class OSMTracker {
 
 	/**
 	 * Intent to start tracking
+	 *
+	 * @deprecated Use
+	 *             {@link net.osmtracker.service.gps.TrackingController#startTracking(long)}
+	 *             instead. Retained for backward compatibility with external
+	 *             automation (Tasker, scripts). TODO(2027-12): remove.
 	 */
+	@Deprecated
 	public final static String INTENT_START_TRACKING = OSMTracker.PACKAGE_NAME + ".intent.START_TRACKING";
 
 	/**
 	 * Intent to stop tracking
+	 *
+	 * @deprecated Use
+	 *             {@link net.osmtracker.service.gps.TrackingController#stopTracking()}
+	 *             instead. Retained for backward compatibility with external
+	 *             automation. TODO(2027-12): remove.
 	 */
+	@Deprecated
 	public final static String INTENT_STOP_TRACKING = OSMTracker.PACKAGE_NAME + ".intent.STOP_TRACKING";
 
 	/**

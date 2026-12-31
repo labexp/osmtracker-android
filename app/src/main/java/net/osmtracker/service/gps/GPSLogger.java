@@ -123,7 +123,7 @@ public class GPSLogger extends Service implements LocationListener, TrackingEngi
 	private PressureListener pressureListener = new PressureListener();
 
 	/**
-	 * Receives Intent for way point and notes tracking, and stop/start logging.
+	 * Receives Intent for way point and notes tracking.
 	 */
 	private BroadcastReceiver receiver = new BroadcastReceiver() {
 
@@ -203,14 +203,6 @@ public class GPSLogger extends Service implements LocationListener, TrackingEngi
 					String name = extras.getString(OSMTracker.INTENT_KEY_NAME);
 					dataHelper.updateNote(trackId, uuid, name);
 				}
-			} else if (OSMTracker.INTENT_START_TRACKING.equals(intent.getAction())) {
-				Bundle extras = intent.getExtras();
-				if (extras != null) {
-					Long trackId = extras.getLong(TrackContentProvider.Schema.COL_TRACK_ID);
-					startTracking(trackId);
-				}
-			} else if (OSMTracker.INTENT_STOP_TRACKING.equals(intent.getAction())) {
-				stopTrackingAndSave();
 			}
 		}
 	};
@@ -282,8 +274,6 @@ public class GPSLogger extends Service implements LocationListener, TrackingEngi
 		filter.addAction(OSMTracker.INTENT_TRACK_NOTE);
 		filter.addAction(OSMTracker.INTENT_UPDATE_NOTE);
 		filter.addAction(OSMTracker.INTENT_DELETE_WP);
-		filter.addAction(OSMTracker.INTENT_START_TRACKING);
-		filter.addAction(OSMTracker.INTENT_STOP_TRACKING);
 		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
 			registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
 		} else {
